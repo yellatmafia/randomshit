@@ -136,10 +136,12 @@ export default function Wheel({
   wheelRef: React.RefObject<SVGGElement | null>;
   pointerRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  // Each picture is laid out for the top wedge and then rotated into place,
+  // Each picture sits in the top wedge, then is rotated into place,
   // so it is upright when its wedge stops under the pointer.
-  const S = R * 1.24;
-  const top = C - R * 0.62 - S / 2;
+  // Picture size and distance of its centre from the hub, per element.
+  // Smaller size = more of the picture visible. Water and metal are zoomed out.
+  const fit = (id: string) =>
+    id === "thuy" || id === "kim" ? { S: R * 0.92, D: R * 0.57 } : { S: R * 1.24, D: R * 0.62 };
   return (
     <div className="wheel-wrap">
       <div className="pointer" ref={pointerRef} aria-hidden>
@@ -163,14 +165,18 @@ export default function Wheel({
         </defs>
 
         <g ref={wheelRef} className="wheel">
-          {ELEMENTS.map((e, i) => (
-            <g key={e.id} transform={`rotate(${i * SEG} ${C} ${C})`}>
-              <g clipPath="url(#wedge)">
-                <rect x={C - R} y={C - R} width={R * 2} height={R} fill={e.color} />
-                <image href={e.img} x={C - S / 2} y={top} width={S} height={S} preserveAspectRatio="xMidYMid slice" />
+          {ELEMENTS.map((e, i) => {
+            const { S, D } = fit(e.id);
+            return (
+              <g key={e.id} transform={`rotate(${i * SEG} ${C} ${C})`}>
+                <g clipPath="url(#wedge)">
+                  <path d={slicePath(0)} fill={e.soft} />
+                  <image href={e.img} x={C - S / 2} y={C - D - S / 2} width={S} height={S}
+                    preserveAspectRatio="xMidYMid slice" />
+                </g>
               </g>
-            </g>
-          ))}
+            );
+          })}
           <circle cx={C} cy={C} r={R} fill="url(#shade)" />
           {ELEMENTS.map((e, i) => {
             const [x, y] = point(i * SEG + SEG / 2, R);

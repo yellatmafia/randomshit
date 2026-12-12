@@ -8,6 +8,7 @@ type P = { id: number; name: string; class: string; roles: string[] };
 type Saved = { id: number; name: string; element: string };
 
 const KEY = "nguhanh-result";
+const LAND_AT = 11600; // ms after QUAY: the wheel stops as the 12 s clip ends (its fade-out starts at 11.6 s)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function readSaved(): Saved | null {
@@ -94,6 +95,7 @@ export default function SpinFlow() {
     setSpinning(true);
     setError("");
     playSfx();
+    const t0 = performance.now();
     wheel.spinUp();
     try {
       const [res] = await Promise.all([
@@ -106,8 +108,7 @@ export default function SpinFlow() {
       ]);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra.");
-      await wheel.landOn(data.element);
-      fadeOutSfx(1400);
+      await wheel.landOn(data.element, Math.max(1500, LAND_AT - (performance.now() - t0)));
       const saved = { id: me.id, name: me.name, element: data.element };
       try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
       setResult(saved);

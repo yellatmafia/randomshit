@@ -100,19 +100,35 @@ export function useWheel() {
     s.current.mode = "idle";
   }, []);
 
-  /** Slows down from the current speed and stops with `elementId` under the pointer. */
-  const landOn = useCallback((elementId: string) => {
+  /**
+   * Slows down from the current speed and stops with `elementId` under the pointer.
+   * With `durationMs`, the stop happens exactly that many ms from now (used to sync with the sound).
+   */
+  const landOn = useCallback((elementId: string, durationMs?: number) => {
     const st = s.current;
     return new Promise<void>((done) => {
       const jitter = (Math.random() - 0.5) * (SEG - 18);
       const target = -indexOf(elementId) * SEG + jitter;
       const a0 = st.angle;
-      const base = a0 + (st.reduce ? 0 : MIN_TURNS * 360);
-      const final = base + ((((target - base) % 360) + 360) % 360);
-      const d = final - a0;
       const v0 = Math.max(st.speed, 200);
-      // Ease-out cubic starts at 3·d/T deg/s; match it to the current speed so there is no jolt.
-      const ms = st.reduce ? 1 : Math.min(7000, Math.max(3500, ((3 * d) / v0) * 1000));
+      const align = (dist: number) => {
+        const base = a0 + dist;
+        return base + ((((target - base) % 360) + 360) % 360) - a0;
+      };
+      let d: number;
+      let ms: number;
+      if (st.reduce) {
+        d = align(0);
+        ms = 1;
+      } else if (durationMs && durationMs > 600) {
+        // Ease-out cubic starts at 3·d/T deg/s. Pick the distance that matches the current speed for this
+        // exact duration, nudged forward to land on the target, so the slow-down is smooth and ends on time.
+        ms = durationMs;
+        d = align(Math.max(0, (v0 * (ms / 1000)) / 3 - 180));
+      } else {
+        d = align(MIN_TURNS * 360);
+        ms = Math.min(7000, Math.max(3500, ((3 * d) / v0) * 1000));
+      }
       st.land = { a0, d, ms, t0: performance.now(), done };
       st.mode = "landing";
     });

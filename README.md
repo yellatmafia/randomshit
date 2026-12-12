@@ -2,34 +2,42 @@
 
 A five-element wheel (Kim, Mộc, Thủy, Hỏa, Thổ) for the club.
 
-- Each member gets a **personal link** and **one spin**.
+- **One shared link** (the home page). Each person picks their **role**, then their **name**, then spins.
+- **One spin per person.** Once someone spins, their name disappears from the list.
 - The result is decided **on the server**, so nobody can fake it from the browser.
-- **Balanced by role:** within each role, the five elements never differ by more than 1. Ties are broken by the overall count, then at random.
-- **/admin** is password-protected and only you can open it. It shows the groups, the role × element balance, every member's link, and buttons to allow a re-spin or delete a member.
+- **Balanced by role:** each role is spread evenly across the five elements. A person in two roles gets one spin, and the pick balances both roles.
+- **/admin** is password-protected and only you can open it. It shows the groups, the role × element balance and the roster import, and lets you allow a re-spin or delete people.
 
-Stack: Next.js (App Router) on Vercel + Neon Postgres. Both have free tiers.
+Stack: Next.js on Vercel + Neon Postgres. Both have free tiers.
 
-## Deploy (about 10 minutes)
+> The roster lives only in the database, never in this repo. Import it from /admin.
 
-1. **Put the code on GitHub.** Create a new repo and push this folder (or drag the files into GitHub's "upload files" page).
-2. **Import it into Vercel.** On vercel.com, choose Add New → Project, pick the repo, then click Deploy.
-3. **Add the database.** In the Vercel project, open the **Storage** tab, choose Create Database, pick **Neon** (Postgres) on the free plan, and connect it to this project. Vercel adds `DATABASE_URL` for you.
-4. **Set your admin password.** Go to Settings → Environment Variables and add `ADMIN_PASSWORD` with a long password.
-5. **Redeploy.** Go to Deployments, open the ⋯ menu on the latest deployment, and choose Redeploy. Environment variables only take effect after a redeploy.
-6. **Go to `https://<your-app>.vercel.app/admin`** and log in. The database table is created automatically.
+## Deploy
 
-## Using it
+1. Import the repo into Vercel (Add New → Project).
+2. Add `ADMIN_PASSWORD` under Settings → Environment Variables.
+3. In the **Storage** tab, create a **Neon** database and connect it to the project. Vercel adds `DATABASE_URL`.
+4. Redeploy. Environment variables only take effect after a redeploy.
+5. Open `/admin`, log in, and import the roster.
 
-1. In **Add members**, paste the roster as `Name, Role`, one per line. You can also paste two columns straight from a sheet.
-2. Click **Copy all links**, then send each person **their own** link only.
-3. Watch the dashboard fill up. **Allow re-spin** clears one person's result if someone needs a redo.
+## Roster format
+
+One line per person per role:
+
+```
+Nguyễn Văn A, 10A6, CHUYÊN MÔN
+Trần Thị B, 11A8, PR
+Trần Thị B, 11A8, CHUYÊN MÔN   ← same name + class = one person with two roles
+```
+
+Importing the same person again only adds new roles; nobody is duplicated.
 
 ## Run locally
 
 ```bash
 cp .env.example .env.local   # fill in DATABASE_URL and ADMIN_PASSWORD
 npm install
-npm run dev                  # http://localhost:3000/admin
+npm run dev
 ```
 
 ## Where things live
@@ -37,7 +45,6 @@ npm run dev                  # http://localhost:3000/admin
 | File | What it does |
 | --- | --- |
 | `lib/assign.ts` | The balancing algorithm. It runs as one locked SQL transaction. |
-| `app/api/spin/route.ts` | The spin endpoint |
-| `app/s/[token]/` | The member's wheel page |
-| `app/admin/` | Login, dashboard, and the actions behind its buttons |
-| `lib/elements.ts` | Names, Hán characters, and colours of the five elements |
+| `app/SpinFlow.tsx` | The role → name → wheel flow on the home page |
+| `app/api/roster`, `app/api/spin` | Public endpoints. The roster endpoint lists only people who haven't spun, never their results. |
+| `app/admin/` | Login, dashboard, roster import, and the actions behind its buttons |

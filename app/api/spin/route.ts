@@ -4,13 +4,13 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const token = typeof body?.token === "string" ? body.token : "";
-  if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) {
-    return Response.json({ error: "This link is not valid." }, { status: 400 });
+  const id = Number(body?.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return Response.json({ error: "Invalid request." }, { status: 400 });
   }
   try {
-    const result = await spin(token);
-    if (!result) return Response.json({ error: "This link is not valid." }, { status: 404 });
+    const result = await spin(id);
+    if ("error" in result) return Response.json(result, { status: 409 });
     return Response.json(result);
   } catch (err) {
     console.error(err);

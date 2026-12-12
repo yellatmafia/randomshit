@@ -13,14 +13,15 @@ export function ensureSchema() {
   if (!schemaReady) {
     const db = sql();
     schemaReady = db`
-      CREATE TABLE IF NOT EXISTS members (
+      CREATE TABLE IF NOT EXISTS people (
         id         SERIAL PRIMARY KEY,
         name       TEXT NOT NULL,
-        role       TEXT NOT NULL,
-        token      TEXT NOT NULL UNIQUE,
+        class      TEXT NOT NULL DEFAULT '',
+        roles      TEXT[] NOT NULL,
         element    TEXT CHECK (element IN ('kim','moc','thuy','hoa','tho')),
         spun_at    TIMESTAMPTZ,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE (name, class)
       )
     `.catch((err) => {
       schemaReady = null;
@@ -30,11 +31,11 @@ export function ensureSchema() {
   return schemaReady;
 }
 
-export type Member = {
+export type Person = {
   id: number;
   name: string;
-  role: string;
-  token: string;
+  class: string;
+  roles: string[];
   element: string | null;
   spun_at: string | null;
 };

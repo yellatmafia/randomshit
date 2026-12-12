@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Wheel, { useWheel } from "./Wheel";
 import { getElement } from "@/lib/elements";
 
@@ -21,6 +21,30 @@ function readSaved(): Saved | null {
 
 export default function SpinFlow() {
   const wheel = useWheel();
+  const sfx = useRef<HTMLAudioElement | null>(null);
+
+  function playSfx() {
+    const a = sfx.current;
+    if (!a) return;
+    a.pause();
+    a.currentTime = 0;
+    a.volume = 0.85;
+    a.play().catch(() => {});
+  }
+
+  function fadeOutSfx(ms = 900) {
+    const a = sfx.current;
+    if (!a || a.paused) return;
+    const start = a.volume;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      a.volume = start * (1 - k);
+      if (k < 1) requestAnimationFrame(step);
+      else a.pause();
+    };
+    requestAnimationFrame(step);
+  }
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [roles, setRoles] = useState<string[]>([]);
   const [people, setPeople] = useState<P[]>([]);
@@ -47,6 +71,8 @@ export default function SpinFlow() {
   }
 
   useEffect(() => {
+    sfx.current = new Audio("/sfx/spin.mp3");
+    sfx.current.preload = "auto";
     const saved = readSaved();
     if (saved) {
       wheel.park(saved.element);
@@ -67,6 +93,7 @@ export default function SpinFlow() {
     if (!me || spinning) return;
     setSpinning(true);
     setError("");
+    playSfx();
     wheel.spinUp();
     try {
       const [res] = await Promise.all([
@@ -80,11 +107,13 @@ export default function SpinFlow() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra.");
       await wheel.landOn(data.element);
+      fadeOutSfx(1400);
       const saved = { id: me.id, name: me.name, element: data.element };
       try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
       setResult(saved);
     } catch (e) {
       wheel.relax();
+      fadeOutSfx(400);
       setError(e instanceof Error ? e.message : "Có lỗi xảy ra.");
       load();
     } finally {

@@ -74,7 +74,7 @@ input, textarea { width: 100%; background: #0e0f13; color: var(--ink); border: 1
 .r-img { width: 132px; height: 132px; object-fit: cover; border-radius: 50%; border: 5px solid var(--brown);
   box-shadow: 0 6px 14px rgba(59,26,11,.3); }
 .r-who { margin-top: 10px; font-size: 24px; font-weight: 800; line-height: 1.2; }
-.r-el { font-size: 19px; }
+.r-el { margin-top: 10px; font-size: 22px; font-weight: 700; }
 .r-el b { font-size: 28px; color: #c2410c; }
 .r-sub { color: #8a5a2c; font-size: 14px; }
 .result .btn-soft { margin-top: 12px; }

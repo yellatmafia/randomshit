@@ -122,15 +122,6 @@ export default function SpinFlow() {
     }
   }
 
-  function nextPerson() {
-    try { localStorage.removeItem(KEY); } catch {}
-    setResult(null);
-    setRole("");
-    setPersonId("");
-    wheel.relax();
-    load();
-  }
-
   const el = getElement(result?.element);
 
   return (
@@ -147,10 +138,7 @@ export default function SpinFlow() {
           <div className="result" aria-live="polite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="r-img" src={el.img} alt={el.en} />
-            <span className="r-who">{result.name}</span>
-            <span className="r-el">thuộc hành <b>{el.name}</b></span>
-            <span className="r-sub">Mỗi người chỉ quay một lần</span>
-            <button className="btn-soft" onClick={nextPerson}>Người tiếp theo</button>
+            <span className="r-el">Bạn thuộc hành <b>{el.name}</b></span>
           </div>
         ) : (
           <>

@@ -93,7 +93,6 @@ export function useWheel() {
   const spinUp = useCallback(() => {
     const st = s.current;
     st.mode = "fast";
-    if (st.reduce) st.speed = FAST;
   }, []);
 
   const relax = useCallback(() => {
@@ -117,14 +116,15 @@ export function useWheel() {
       };
       let d: number;
       let ms: number;
-      if (st.reduce) {
-        d = align(0);
-        ms = 1;
-      } else if (durationMs && durationMs > 600) {
+      if (durationMs && durationMs > 600) {
+        // The synced spin always runs, even with Reduce Motion on: it is the point of the page.
         // Ease-out cubic starts at 3·d/T deg/s. Pick the distance that matches the current speed for this
         // exact duration, nudged forward to land on the target, so the slow-down is smooth and ends on time.
         ms = durationMs;
         d = align(Math.max(0, (v0 * (ms / 1000)) / 3 - 180));
+      } else if (st.reduce) {
+        d = align(0);
+        ms = 1;
       } else {
         d = align(MIN_TURNS * 360);
         ms = Math.min(7000, Math.max(3500, ((3 * d) / v0) * 1000));

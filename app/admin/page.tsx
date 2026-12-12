@@ -63,29 +63,42 @@ export default async function AdminPage({
 
       <section>
         <h2>Groups</h2>
-        <div className="groups">
+        <div className="scrolls">
           {ELEMENTS.map((e) => {
             const list = spun.filter((p) => p.element === e.id);
             return (
-              <div className="group" key={e.id}>
-                <div className="group-head" style={{ background: e.color, color: e.ink }}>
-                  <span className="han">{e.han}</span>
-                  <span className="nm">{e.name}</span>
-                  <span className="ct">{list.length}</span>
+              <article className="scroll-card" data-el={e.id} key={e.id} style={{ "--c": e.color } as React.CSSProperties}>
+                <div className="roller roller-top">
+                  <span className="cap" />
+                  <span className="plaque">
+                    <span className="plaque-han">{e.han}</span>
+                  </span>
+                  <span className="cap" />
                 </div>
-                <ul>
-                  {list.length ? (
-                    list.map((p) => (
-                      <li key={p.id}>
-                        <span>{p.name}{p.class && <span className="cls"> · {p.class}</span>}</span>
-                        <span className="tags">{p.roles.map((r) => <span key={r} className="tag">{r}</span>)}</span>
-                      </li>
-                    ))
-                  ) : (
-                    <li className="empty">No one yet</li>
-                  )}
-                </ul>
-              </div>
+                <div className="paper">
+                  <p className="paper-title">
+                    Hành {e.name} <span className="paper-count">{list.length}</span>
+                  </p>
+                  <table className="scroll-table">
+                    <thead>
+                      <tr><th>Tên</th><th>Lớp</th></tr>
+                    </thead>
+                    <tbody>
+                      {list.length ? (
+                        list.map((p) => (
+                          <tr key={p.id}><td>{p.name}</td><td>{p.class}</td></tr>
+                        ))
+                      ) : (
+                        <tr><td colSpan={2} className="scroll-empty">Chưa có ai</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="roller roller-bottom">
+                  <span className="cap" />
+                  <span className="cap" />
+                </div>
+              </article>
             );
           })}
         </div>

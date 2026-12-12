@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Wheel, { landingRotation, restingRotation } from "./Wheel";
+import Wheel, { useWheel } from "./Wheel";
 import { getElement } from "@/lib/elements";
 
 type P = { id: number; name: string; class: string; roles: string[] };
 type Saved = { id: number; name: string; element: string };
-type Step = "loading" | "error" | "role" | "name" | "ready" | "result";
 
 const KEY = "nguhanh-result";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function readSaved(): Saved | null {
   try {
@@ -20,74 +20,74 @@ function readSaved(): Saved | null {
 }
 
 export default function SpinFlow() {
-  const [step, setStep] = useState<Step>("loading");
+  const wheel = useWheel();
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [roles, setRoles] = useState<string[]>([]);
   const [people, setPeople] = useState<P[]>([]);
   const [role, setRole] = useState("");
-  const [query, setQuery] = useState("");
-  const [me, setMe] = useState<P | null>(null);
-  const [rotation, setRotation] = useState(0);
+  const [personId, setPersonId] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<Saved | null>(null);
   const [error, setError] = useState("");
 
   async function load() {
-    setStep("loading");
+    setStatus("loading");
+    setError("");
     try {
       const res = await fetch("/api/roster", { cache: "no-store" });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not load the list.");
+      if (!res.ok) throw new Error(data.error || "Không tải được danh sách.");
       setRoles(data.roles);
       setPeople(data.people);
-      setStep("role");
+      setStatus("ready");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the list.");
-      setStep("error");
+      setError(e instanceof Error ? e.message : "Không tải được danh sách.");
+      setStatus("error");
     }
   }
 
   useEffect(() => {
     const saved = readSaved();
     if (saved) {
-      setRotation(restingRotation(saved.element));
+      wheel.park(saved.element);
       setResult(saved);
-      setStep("result");
     } else {
       load();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return people
-      .filter((p) => p.roles.includes(role))
-      .filter((p) => !q || p.name.toLowerCase().includes(q) || p.class.toLowerCase().includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name, "vi"));
-  }, [people, role, query]);
+  const names = useMemo(
+    () => people.filter((p) => p.roles.includes(role)).sort((a, b) => a.name.localeCompare(b.name, "vi")),
+    [people, role]
+  );
+  const me = people.find((p) => String(p.id) === personId) ?? null;
 
   async function onSpin() {
     if (!me || spinning) return;
     setSpinning(true);
     setError("");
+    wheel.spinUp();
     try {
-      const res = await fetch("/api/spin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: me.id }),
-      });
+      const [res] = await Promise.all([
+        fetch("/api/spin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: me.id }),
+        }),
+        sleep(900),
+      ]);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong.");
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setRotation((r) => landingRotation(r, data.element));
+      if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra.");
+      await wheel.landOn(data.element);
       const saved = { id: me.id, name: me.name, element: data.element };
-      window.setTimeout(() => {
-        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
-        setResult(saved);
-        setSpinning(false);
-        setStep("result");
-      }, reduce ? 50 : 5300);
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
+      setResult(saved);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      wheel.relax();
+      setError(e instanceof Error ? e.message : "Có lỗi xảy ra.");
+      load();
+    } finally {
       setSpinning(false);
     }
   }
@@ -95,94 +95,78 @@ export default function SpinFlow() {
   function nextPerson() {
     try { localStorage.removeItem(KEY); } catch {}
     setResult(null);
-    setMe(null);
     setRole("");
-    setQuery("");
+    setPersonId("");
+    wheel.relax();
     load();
   }
 
   const el = getElement(result?.element);
 
   return (
-    <div className="spin-card">
-      <h1>Vòng quay Ngũ Hành</h1>
+    <div className="stage-col">
+      <header className="hero">
+        <p className="eyebrow">金 · 木 · 水 · 火 · 土</p>
+        <h1>Vòng quay Ngũ Hành</h1>
+      </header>
 
-      {step === "loading" && <p className="hello">Đang tải…</p>}
+      <Wheel wheelRef={wheel.wheelRef} pointerRef={wheel.pointerRef} glow={el?.color} />
 
-      {step === "error" && (
-        <>
-          <p className="err">{error}</p>
-          <button className="btn" onClick={load}>Thử lại</button>
-        </>
-      )}
-
-      {step === "role" && (
-        <div className="stage">
-          <p className="hello">Bước 1 · Bạn thuộc ban nào?</p>
-          {roles.length ? (
-            <div className="choices">
-              {roles.map((r) => (
-                <button key={r} className="choice" onClick={() => { setRole(r); setQuery(""); setStep("name"); }}>
-                  {r}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="hello">Danh sách chưa có ai. (The admin hasn't added anyone yet.)</p>
-          )}
-        </div>
-      )}
-
-      {step === "name" && (
-        <div className="stage">
-          <p className="hello">Bước 2 · Chọn tên của bạn trong ban <b>{role}</b></p>
-          <input
-            type="search"
-            placeholder="Tìm tên hoặc lớp…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoFocus
-          />
-          <div className="names">
-            {list.map((p) => (
-              <button key={p.id} className="name-row" onClick={() => { setMe(p); setStep("ready"); }}>
-                <span>{p.name}</span>
-                {p.class && <span className="tag">{p.class}</span>}
-              </button>
-            ))}
-            {!list.length && (
-              <p className="hello">Không thấy tên? Có thể bạn đã quay rồi. Hỏi admin nhé.</p>
-            )}
+      <section className="panel">
+        {el && result ? (
+          <div className="result" aria-live="polite">
+            <span className="r-han" style={{ color: el.id === "kim" ? "#eceef2" : el.color }}>{el.han}</span>
+            <span className="r-who">{result.name}</span>
+            <span className="r-el">
+              thuộc hành <b style={{ color: el.id === "kim" ? "#eceef2" : el.color }}>{el.name}</b>
+            </span>
+            <span className="r-sub">{el.en} · Mỗi người chỉ quay một lần</span>
+            <button className="btn-ghost" onClick={nextPerson}>Người tiếp theo</button>
           </div>
-          <button className="btn-ghost" onClick={() => setStep("role")}>← Chọn ban khác</button>
-        </div>
-      )}
+        ) : (
+          <>
+            <label className="field">
+              <span>Ban</span>
+              <select
+                value={role}
+                disabled={spinning || status !== "ready" || !roles.length}
+                onChange={(e) => { setRole(e.target.value); setPersonId(""); }}
+              >
+                <option value="" disabled>
+                  {status === "loading" ? "Đang tải…" : roles.length ? "Chọn ban của bạn" : "Chưa có danh sách"}
+                </option>
+                {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </label>
 
-      {(step === "ready" || step === "result") && <Wheel rotation={rotation} />}
+            <label className="field">
+              <span>Tên</span>
+              <select
+                value={personId}
+                disabled={spinning || !role}
+                onChange={(e) => setPersonId(e.target.value)}
+              >
+                <option value="" disabled>
+                  {!role ? "Chọn ban trước" : names.length ? "Chọn tên của bạn" : "Mọi người trong ban đã quay"}
+                </option>
+                {names.map((p) => (
+                  <option key={p.id} value={p.id}>{p.class ? `${p.name} · ${p.class}` : p.name}</option>
+                ))}
+              </select>
+            </label>
 
-      {step === "ready" && me && (
-        <div className="stage">
-          <p className="hello">
-            Xin chào, <b>{me.name}</b>{me.class && ` · ${me.class}`}
-          </p>
-          <button className="spin-btn" onClick={onSpin} disabled={spinning}>
-            {spinning ? "Đang quay…" : "Quay!"}
-          </button>
-          {!spinning && (
-            <button className="btn-ghost" onClick={() => setStep("name")}>Không phải tôi</button>
-          )}
-          {error && <p className="err" role="alert">{error}</p>}
-        </div>
-      )}
+            <button className="spin-btn" onClick={onSpin} disabled={!me || spinning}>
+              {spinning ? "Đang quay…" : "QUAY"}
+            </button>
 
-      {step === "result" && el && result && (
-        <div className="result" aria-live="polite">
-          <span className="han" style={{ color: el.id === "kim" ? "#eceef2" : el.color }}>{el.han}</span>
-          <span className="label">{result.name} thuộc hành {el.name}</span>
-          <span className="sub">{el.en} · Mỗi người chỉ quay một lần.</span>
-          <button className="btn-ghost" onClick={nextPerson}>Người tiếp theo</button>
-        </div>
-      )}
+            {error && <p className="err" role="alert">{error}</p>}
+            {status === "error" && <button className="btn-ghost" onClick={load}>Thử lại</button>}
+            {!error && status === "ready" && (
+              <p className="note">Không thấy tên? Có thể bạn đã quay rồi. Hỏi admin nhé.</p>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }

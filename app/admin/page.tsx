@@ -76,9 +76,6 @@ export default async function AdminPage({
                   <span className="cap" />
                 </div>
                 <div className="paper">
-                  <p className="paper-title">
-                    Hành {e.name} <span className="paper-count">{list.length}</span>
-                  </p>
                   <table className="scroll-table">
                     <thead>
                       <tr><th>Tên</th><th>Lớp</th></tr>

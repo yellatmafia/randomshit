@@ -68,3 +68,45 @@ export async function spin(personId: number): Promise<{ element: string } | { er
   const exists = (await db`SELECT 1 FROM people WHERE id = ${personId}`) as unknown[];
   return { error: exists.length ? "Tên này đã quay rồi. (This name has already spun.)" : "Không tìm thấy tên này." };
 }
+
+/**
+ * DEBUG: what the algorithm WOULD pick for someone with these roles, right now.
+ * Read-only: same scoring as spin(), but nothing is written.
+ */
+export async function previewPick(roles: string[]): Promise<string> {
+  await ensureSchema();
+  const db = sql();
+  const rows = (await db`
+    WITH my_roles AS (
+      SELECT unnest(${roles}::text[]) AS role
+    ),
+    els AS (
+      SELECT el FROM (VALUES ('kim'),('moc'),('thuy'),('hoa'),('tho')) AS e(el)
+    ),
+    counts AS (
+      SELECT e.el, r.role,
+        (SELECT count(*) FROM people p WHERE p.element = e.el AND r.role = ANY(p.roles)) AS c
+      FROM els e CROSS JOIN my_roles r
+    ),
+    remaining AS (
+      SELECT r.role,
+        (SELECT count(*) FROM people p WHERE p.element IS NULL AND r.role = ANY(p.roles)) AS left_n
+      FROM my_roles r
+    ),
+    cost AS (
+      SELECT c.el,
+        (c.c - min(c.c) OVER (PARTITION BY c.role))::float / (rm.left_n + 1) AS w
+      FROM counts c JOIN remaining rm ON rm.role = c.role
+    ),
+    agg AS (
+      SELECT e.el,
+        COALESCE(sum(cost.w), 0) AS total_cost,
+        COALESCE(max(cost.w), 0) AS worst,
+        (SELECT count(*) FROM people p WHERE p.element = e.el) AS overall
+      FROM els e LEFT JOIN cost ON cost.el = e.el
+      GROUP BY e.el
+    )
+    SELECT el FROM agg ORDER BY total_cost, worst, overall, random() LIMIT 1
+  `) as { el: string }[];
+  return rows[0].el;
+}

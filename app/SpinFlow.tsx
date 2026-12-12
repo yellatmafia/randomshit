@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Wheel, { useWheel } from "./Wheel";
-import { getElement, ELEMENT_IDS } from "@/lib/elements";
+import { getElement } from "@/lib/elements";
 
 type P = { id: number; name: string; class: string; roles: string[] };
 type Saved = { id: number; name: string; element: string };
 
 const KEY = "nguhanh-result";
 
-// DEBUG: a fake "testing" role with one person, "random". Spins are random on this device only:
-// nothing is sent to the server or saved, and you can spin again as many times as you like.
+// DEBUG: a fake "testing" role with one person, "random". Each spin asks the server what the real
+// balancing algorithm would pick (/api/spin-test) but nothing is saved, so you can spin forever.
 // Set to false (or delete this block) before the real event.
 const DEBUG_TEST = true;
 const TEST_ROLE = "testing";
@@ -106,8 +106,17 @@ export default function SpinFlow() {
     wheel.spinUp();
     try {
       if (me.id === TEST_PERSON.id) {
-        await sleep(900);
-        const element = ELEMENT_IDS[Math.floor(Math.random() * ELEMENT_IDS.length)];
+        const [res] = await Promise.all([
+          fetch("/api/spin-test", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ role: TEST_ROLE }),
+          }),
+          sleep(900),
+        ]);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra.");
+        const element: string = data.element;
         await wheel.landOn(element, Math.max(1500, LAND_AT - (performance.now() - t0)));
         setResult({ id: me.id, name: me.name, element });
         return;

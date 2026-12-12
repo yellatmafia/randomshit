@@ -140,8 +140,13 @@ export default function Wheel({
   // so it is upright when its wedge stops under the pointer.
   // Picture size and distance of its centre from the hub, per element.
   // Smaller size = more of the picture visible. Water and metal are zoomed out.
-  const fit = (id: string) =>
-    id === "thuy" || id === "kim" ? { S: R * 0.92, D: R * 0.57 } : { S: R * 1.24, D: R * 0.62 };
+  const FIT: Record<string, { S: number; D: number }> = {
+    thuy: { S: R * 0.92, D: R * 0.57 },
+    kim: { S: R * 0.92, D: R * 0.57 },
+    moc: { S: R * 0.8, D: R * 0.58 },
+    hoa: { S: R * 0.8, D: R * 0.58 },
+  };
+  const fit = (id: string) => FIT[id] ?? { S: R * 1.24, D: R * 0.62 };
   return (
     <div className="wheel-wrap">
       <div className="pointer" ref={pointerRef} aria-hidden>

@@ -105,7 +105,6 @@ export default function SpinFlow() {
 
   return (
     <div className="stage-col">
-      <h1 className="title">Vòng quay Ngũ Hành</h1>
 
       <div className="candy-stage">
         <div className="candy-slot">

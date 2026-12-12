@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { ELEMENTS } from "@/lib/elements";
 
 const C = 160;
-const R = 146;
+const R = 156;
 const SEG = 360 / ELEMENTS.length;
 
 const IDLE = 14; // deg/s, slow drift while waiting
@@ -132,62 +132,55 @@ export function useWheel() {
 export default function Wheel({
   wheelRef,
   pointerRef,
-  glow,
 }: {
   wheelRef: React.RefObject<SVGGElement | null>;
   pointerRef: React.RefObject<HTMLDivElement | null>;
-  glow?: string;
 }) {
+  // Each picture is laid out for the top wedge and then rotated into place,
+  // so it is upright when its wedge stops under the pointer.
+  const S = R * 1.24;
+  const top = C - R * 0.62 - S / 2;
   return (
-    <div className="wheel-wrap" style={glow ? ({ "--glow": glow } as React.CSSProperties) : undefined}>
-      <div className="wheel-glow" aria-hidden />
+    <div className="wheel-wrap">
       <div className="pointer" ref={pointerRef} aria-hidden>
-        <svg viewBox="0 0 40 52">
-          <path d="M20 50 L4 16 A17 17 0 1 1 36 16 Z" fill="#e2b04a" stroke="#7a5a17" strokeWidth="2" />
-          <circle cx="20" cy="17" r="6" fill="#121318" />
+        <svg viewBox="0 0 40 46">
+          <path d="M6 4 H34 L20 42 Z" fill="#fff3d6" stroke="#3b1a0b" strokeWidth="4" strokeLinejoin="round" />
         </svg>
       </div>
       <svg viewBox="0 0 320 320" role="img" aria-label="Vòng quay Ngũ Hành">
         <defs>
+          <clipPath id="wedge">
+            <path d={slicePath(0)} />
+          </clipPath>
           <radialGradient id="shade" cx="50%" cy="50%" r="50%">
-            <stop offset="55%" stopColor="#000" stopOpacity="0" />
-            <stop offset="100%" stopColor="#000" stopOpacity="0.28" />
+            <stop offset="60%" stopColor="#000" stopOpacity="0" />
+            <stop offset="100%" stopColor="#3b1a0b" stopOpacity="0.35" />
           </radialGradient>
-          <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#fff" stopOpacity="0.16" />
-            <stop offset="50%" stopColor="#fff" stopOpacity="0" />
+          <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.45" />
+            <stop offset="45%" stopColor="#fff" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        <circle cx={C} cy={C} r={R + 10} fill="#0c0d10" />
         <g ref={wheelRef} className="wheel">
           {ELEMENTS.map((e, i) => (
-            <path key={e.id} d={slicePath(i)} fill={e.color} />
+            <g key={e.id} transform={`rotate(${i * SEG} ${C} ${C})`}>
+              <g clipPath="url(#wedge)">
+                <rect x={C - R} y={C - R} width={R * 2} height={R} fill={e.color} />
+                <image href={e.img} x={C - S / 2} y={top} width={S} height={S} preserveAspectRatio="xMidYMid slice" />
+              </g>
+            </g>
           ))}
           <circle cx={C} cy={C} r={R} fill="url(#shade)" />
           {ELEMENTS.map((e, i) => {
             const [x, y] = point(i * SEG + SEG / 2, R);
-            return <line key={e.id} x1={C} y1={C} x2={x} y2={y} stroke="#0c0d10" strokeWidth="2.5" />;
-          })}
-          {ELEMENTS.map((e, i) => (
-            <g key={e.id} transform={`rotate(${i * SEG} ${C} ${C})`}>
-              <text x={C} y={C - 92} textAnchor="middle" dominantBaseline="middle" fill={e.ink} className="w-han">
-                {e.han}
-              </text>
-              <text x={C} y={C - 58} textAnchor="middle" fill={e.ink} className="w-name">
-                {e.name}
-              </text>
-            </g>
-          ))}
-          <circle cx={C} cy={C} r={R} fill="none" stroke="#e2b04a" strokeWidth="7" />
-          {Array.from({ length: ELEMENTS.length * 3 }, (_, k) => {
-            const [x, y] = point(k * (SEG / 3) + SEG / 2, R);
-            return <circle key={k} cx={x} cy={y} r={k % 3 === 0 ? 4.2 : 2.4} fill="#fff4d2" />;
+            return <line key={e.id} x1={C} y1={C} x2={x} y2={y} stroke="#3b1a0b" strokeWidth="4" strokeLinecap="round" />;
           })}
         </g>
-        <circle cx={C} cy={C} r={R} fill="url(#shine)" pointerEvents="none" />
-        <circle cx={C} cy={C} r={36} fill="#121318" stroke="#e2b04a" strokeWidth="5" />
-        <text x={C} y={C + 1} textAnchor="middle" dominantBaseline="middle" className="w-hub">五行</text>
+        <path d={`M ${C - R * 0.78} ${C - R * 0.2} A ${R * 0.82} ${R * 0.82} 0 0 1 ${C + R * 0.2} ${C - R * 0.78}`}
+          fill="none" stroke="url(#gloss)" strokeWidth="14" strokeLinecap="round" pointerEvents="none" />
+        <circle cx={C} cy={C} r={R} fill="none" stroke="#3b1a0b" strokeWidth="7" />
+        <circle cx={C} cy={C} r={15} fill="#fff3d6" stroke="#3b1a0b" strokeWidth="5" />
       </svg>
     </div>
   );

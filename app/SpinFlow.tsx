@@ -105,62 +105,60 @@ export default function SpinFlow() {
 
   return (
     <div className="stage-col">
-      <header className="hero">
-        <p className="eyebrow">金 · 木 · 水 · 火 · 土</p>
-        <h1>Vòng quay Ngũ Hành</h1>
-      </header>
+      <h1 className="title">Vòng quay Ngũ Hành</h1>
 
-      <Wheel wheelRef={wheel.wheelRef} pointerRef={wheel.pointerRef} glow={el?.color} />
+      <div className="candy-stage">
+        <div className="candy-slot">
+          <Wheel wheelRef={wheel.wheelRef} pointerRef={wheel.pointerRef} />
+        </div>
+      </div>
 
       <section className="panel">
         {el && result ? (
           <div className="result" aria-live="polite">
-            <span className="r-han" style={{ color: el.id === "kim" ? "#eceef2" : el.color }}>{el.han}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="r-img" src={el.img} alt={el.en} />
             <span className="r-who">{result.name}</span>
-            <span className="r-el">
-              thuộc hành <b style={{ color: el.id === "kim" ? "#eceef2" : el.color }}>{el.name}</b>
-            </span>
-            <span className="r-sub">{el.en} · Mỗi người chỉ quay một lần</span>
-            <button className="btn-ghost" onClick={nextPerson}>Người tiếp theo</button>
+            <span className="r-el">thuộc hành <b>{el.name}</b></span>
+            <span className="r-sub">Mỗi người chỉ quay một lần</span>
+            <button className="btn-soft" onClick={nextPerson}>Người tiếp theo</button>
           </div>
         ) : (
           <>
-            <label className="field">
-              <span>Ban</span>
-              <select
-                value={role}
-                disabled={spinning || status !== "ready" || !roles.length}
-                onChange={(e) => { setRole(e.target.value); setPersonId(""); }}
-              >
-                <option value="" disabled>
-                  {status === "loading" ? "Đang tải…" : roles.length ? "Chọn ban của bạn" : "Chưa có danh sách"}
-                </option>
-                {roles.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
-            </label>
+            <div className="pick-row">
+              <label className="field">
+                <span>Ban</span>
+                <select
+                  value={role}
+                  disabled={spinning || status !== "ready" || !roles.length}
+                  onChange={(e) => { setRole(e.target.value); setPersonId(""); }}
+                >
+                  <option value="" disabled>
+                    {status === "loading" ? "Đang tải…" : roles.length ? "Chọn ban" : "Chưa có danh sách"}
+                  </option>
+                  {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </label>
 
-            <label className="field">
-              <span>Tên</span>
-              <select
-                value={personId}
-                disabled={spinning || !role}
-                onChange={(e) => setPersonId(e.target.value)}
-              >
-                <option value="" disabled>
-                  {!role ? "Chọn ban trước" : names.length ? "Chọn tên của bạn" : "Mọi người trong ban đã quay"}
-                </option>
-                {names.map((p) => (
-                  <option key={p.id} value={p.id}>{p.class ? `${p.name} · ${p.class}` : p.name}</option>
-                ))}
-              </select>
-            </label>
+              <label className="field">
+                <span>Tên</span>
+                <select value={personId} disabled={spinning || !role} onChange={(e) => setPersonId(e.target.value)}>
+                  <option value="" disabled>
+                    {!role ? "Chọn ban trước" : names.length ? "Chọn tên" : "Ban này đã quay hết"}
+                  </option>
+                  {names.map((p) => (
+                    <option key={p.id} value={p.id}>{p.class ? `${p.name} · ${p.class}` : p.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
             <button className="spin-btn" onClick={onSpin} disabled={!me || spinning}>
               {spinning ? "Đang quay…" : "QUAY"}
             </button>
 
             {error && <p className="err" role="alert">{error}</p>}
-            {status === "error" && <button className="btn-ghost" onClick={load}>Thử lại</button>}
+            {status === "error" && <button className="btn-soft" onClick={load}>Thử lại</button>}
             {!error && status === "ready" && (
               <p className="note">Không thấy tên? Có thể bạn đã quay rồi. Hỏi admin nhé.</p>
             )}

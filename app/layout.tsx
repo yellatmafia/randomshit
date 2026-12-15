@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Vòng quay Ngũ Hành",
-  description: "Spin the wheel of the five elements.",
+  title: "Quay đi sẽ có bất ngờ",
+  description: "Quay đi sẽ có bất ngờ",
+  openGraph: { title: "Quay đi sẽ có bất ngờ", description: "Quay đi sẽ có bất ngờ", type: "website" },
+  twitter: { card: "summary", title: "Quay đi sẽ có bất ngờ", description: "Quay đi sẽ có bất ngờ" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f6dfa6" };

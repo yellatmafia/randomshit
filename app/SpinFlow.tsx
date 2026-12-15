@@ -9,12 +9,6 @@ type Saved = { id: number; name: string; element: string };
 
 const KEY = "nguhanh-result";
 
-// DEBUG: a fake "testing" role with one person, "random". Each spin asks the server what the real
-// balancing algorithm would pick (/api/spin-test) but nothing is saved, so you can spin forever.
-// Set to false (or delete this block) before the real event.
-const DEBUG_TEST = true;
-const TEST_ROLE = "testing";
-const TEST_PERSON: P = { id: -1, name: "random", class: "", roles: [TEST_ROLE] };
 const LAND_AT = 11600; // ms after QUAY: the wheel stops as the 12 s clip ends (its fade-out starts at 11.6 s)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -69,8 +63,8 @@ export default function SpinFlow() {
       const res = await fetch("/api/roster", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không tải được danh sách.");
-      setRoles(DEBUG_TEST ? [...data.roles, TEST_ROLE] : data.roles);
-      setPeople(DEBUG_TEST ? [...data.people, TEST_PERSON] : data.people);
+      setRoles(data.roles);
+      setPeople(data.people);
       setStatus("ready");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không tải được danh sách.");
@@ -105,22 +99,6 @@ export default function SpinFlow() {
     const t0 = performance.now();
     wheel.spinUp();
     try {
-      if (me.id === TEST_PERSON.id) {
-        const [res] = await Promise.all([
-          fetch("/api/spin-test", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ role: TEST_ROLE }),
-          }),
-          sleep(900),
-        ]);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra.");
-        const element: string = data.element;
-        await wheel.landOn(element, Math.max(1500, LAND_AT - (performance.now() - t0)));
-        setResult({ id: me.id, name: me.name, element });
-        return;
-      }
       const [res] = await Promise.all([
         fetch("/api/spin", {
           method: "POST",
@@ -162,11 +140,6 @@ export default function SpinFlow() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="r-img" src={el.img} alt={el.en} />
             <span className="r-el">Bạn thuộc hành <b>{el.name}</b></span>
-            {result.id === TEST_PERSON.id && (
-              <button className="btn-soft" onClick={() => { setResult(null); wheel.relax(); }}>
-                Quay lại (test)
-              </button>
-            )}
           </div>
         ) : (
           <>
